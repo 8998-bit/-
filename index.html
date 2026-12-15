@@ -19,7 +19,8 @@
   
   .header { position:sticky; top:0; z-index:100; width:min(calc(100% - 48px), var(--adaptive-shell-width)); max-width:none; margin:0 auto; background: rgba(10,11,13,0.9); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); padding: 10px 20px; display:flex; align-items:center; justify-content:space-between; }
   .logo { font-family:'Syne',sans-serif; font-weight:800; color: var(--accent); font-size: 1.3rem; }
-  .sync-info { font-size: 11px; color: var(--text3); margin-left: 10px; }
+  .sync-info { font-size: 11px; color:#ffffff; margin-left: 10px; }
+  .sync-info .sync-ic { color:#2ed573; font-weight:700; margin-right:1px; }
   #usageStats { flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:11px; line-height:1.4; min-width:0; overflow:hidden; }
   #usageStats .usage-row { color:var(--text); white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
   #usageStats .usage-row b { color:var(--accent); font-weight:700; }
@@ -176,12 +177,13 @@
 
   @media (max-width: 720px) {
     html, body { width:100%; max-width:100%; min-width:0; overflow-x:hidden; }
-    .header { width:100%; max-width:100vw; min-width:0; padding:10px 8px; gap:8px; justify-content:flex-start; overflow:hidden; }
-    .header > div:first-child { flex:0 1 auto; min-width:0; overflow:hidden; }
-    .header > div:last-child { flex:1 1 0; min-width:0; max-width:100%; flex-wrap:nowrap; overflow-x:auto; padding-bottom:2px; }
+    .header { width:100%; max-width:100vw; min-width:0; padding:9px 8px; gap:6px; justify-content:flex-start; overflow:hidden; }
+    .header > div:first-child { flex:0 0 auto; min-width:0; overflow:visible; gap:5px !important; }
+    .header > div:last-child { flex:1 1 auto; min-width:0; max-width:100%; flex-wrap:nowrap; overflow-x:auto; gap:5px !important; padding-bottom:2px; }
     .header .logo { flex:0 0 auto; font-size:1rem; white-space:nowrap; }
-    .header .sync-info { min-width:0; max-width:92px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .header .btn { padding:5px 7px; font-size:9px; }
+    .header .sync-info { flex:0 0 auto; min-width:0; max-width:none; overflow:visible; text-overflow:clip; white-space:nowrap; font-size:10px; letter-spacing:-0.2px; margin-left:0 !important; }
+    .header .btn { padding:2px 4px; font-size:8px; white-space:nowrap; }
+    .header .operation-log-btn, .header .bit-link-btn { min-width:0; padding:2px 4px; }
     .bit-job-toolbar { align-items:flex-start; flex-wrap:wrap; gap:7px; }
     .bit-job-toolbar-actions { width:100%; flex-basis:100%; justify-content:space-between; }
     .bit-job-toolbar-actions .bit-job-search { flex:1; width:auto; }
@@ -204,6 +206,8 @@
     .table-wrap { width:100%; max-width:100%; overflow-x:auto; touch-action:pan-x pan-y pinch-zoom; }
     table { width:max-content; min-width:100%; }
     .user-table { width:max-content; min-width:100%; table-layout:auto; }
+    .user-table td { font-size:13.6px; }
+    .user-table td.detail-cell { font-size:13.6px; }
     .task-cell .bit-badge { transform:none; }
     .trash-drawer { right:-100vw; width:100vw; max-width:100vw; padding:10px 8px; box-sizing:border-box; }
     .trash-list-wrap { margin-top:4px; overflow-x:hidden; }
@@ -2028,7 +2032,7 @@ async function insertBitTaskToCloud(job) {
             console.warn('[bit_tasks] 写入失败（降级本地）:', error.message, '| 任务id:', job.id);
             return false;
         }
-        console.log('[bit_tasks] ✅ 写入成功:', job.id, job.action, job.username);
+        console.log('[bit_tasks] ✔ 写入成功:', job.id, job.action, job.username);
         return true;
     } catch (e) {
         console.warn('[bit_tasks] 写入异常（降级本地）:', e.message || e, '| 任务id:', job.id);
@@ -2184,16 +2188,16 @@ async function cancelBitTask(taskId) {
                 return;
             }
             baseSnapshot = JSON.parse(JSON.stringify(db));
-            document.getElementById('syncStatus').innerText = `✅ 任务已取消 ${getBeijingTimeString()}`;
+            document.getElementById('syncStatus').innerText = `✔ 任务已取消 ${getBeijingTimeString()}`;
             render(); renderTrash();
             alert(result.restoredToTrash
-                ? '✅ 任务已取消，删除前的账号记录也已恢复到回收站。'
+                ? '✔ 任务已取消，删除前的账号记录也已恢复到回收站。'
                 : result.restoredUsername
-                    ? '✅ 修改用户名任务已取消，网页用户名已恢复为修改前的名称。'
-                    : '✅ 任务已取消，联动程序不会再执行这条任务。');
+                    ? '✔ 修改用户名任务已取消，网页用户名已恢复为修改前的名称。'
+                    : '✔ 任务已取消，联动程序不会再执行这条任务。');
             saveToCloud(true);            // 同步取消独立表 bit_tasks（任务真实在独立表，MainData 只是兼容副本）            try {                await supabaseClient.from('__DISABLED_BIT_TASK_WRITES__')                    .update({ status: 'cancelled' })                    .eq('id', taskId);            } catch (e) { console.warn('[bit_tasks] 取消同步失败:', e.message || e); }
         } catch (error) {
-            alert(`❌ 取消任务失败：
+            alert(`✖ 取消任务失败：
 ${bitSetupMessage(error)}`);
         } finally {
             showLoading(false);
@@ -2235,21 +2239,21 @@ ${bitSetupMessage(error)}`);
                 baseSnapshot = JSON.parse(JSON.stringify(db));
                 lastKnownUpdatedAt = nowText;
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(buildMainDataPayload()));
-                document.getElementById('syncStatus').innerText = `✅ 任务已取消 ${getBeijingTimeString()}`;
+                document.getElementById('syncStatus').innerText = `✔ 任务已取消 ${getBeijingTimeString()}`;
                 render();
                 renderTrash();
                 alert(result.restoredToTrash
-                    ? '✅ 任务已取消，删除前的账号记录也已恢复到回收站。'
+                    ? '✔ 任务已取消，删除前的账号记录也已恢复到回收站。'
                     : result.restoredUsername
-                        ? '✅ 修改用户名任务已取消，网页用户名已恢复为修改前的名称。'
-                        : '✅ 任务已取消，联动程序不会再执行这条任务。');
+                        ? '✔ 修改用户名任务已取消，网页用户名已恢复为修改前的名称。'
+                        : '✔ 任务已取消，联动程序不会再执行这条任务。');
                 // 同步取消独立表 bit_tasks                try {                    await supabaseClient.from('__DISABLED_BIT_TASK_WRITES__')                        .update({ status: 'cancelled' })                        .eq('id', taskId);                } catch (e) { console.warn('[bit_tasks] 取消同步失败:', e.message || e); }                return;
             }
             await new Promise(resolve => setTimeout(resolve, 80 * (attempt + 1)));
         }
         throw new Error('云端数据持续变化，暂时无法安全取消，请立即重试。');
     } catch (error) {
-        alert(`❌ 取消任务失败：\n${bitSetupMessage(error)}`);
+        alert(`✖ 取消任务失败：\n${bitSetupMessage(error)}`);
     } finally {
         showLoading(false);
     }
@@ -2295,7 +2299,7 @@ function bitBadgeForRecord(record) {
         const label = paymentLock.status === 'paid_pending' ? '已付款待处理' : '窗口付款中';
         return `<span class="bit-badge processing" title="${escapeHtml(paymentLock.lastError || paymentLock.orderNo || '')}">💳 ${label}</span>`;
     }
-    if (record.billingSyncError) return `<span class="bit-badge needs_attention" title="${escapeHtml(record.billingSyncError)}">⚠️ 计费待核对</span>`;
+    if (record.billingSyncError) return `<span class="bit-badge needs_attention" title="${escapeHtml(record.billingSyncError)}">⚠ 计费待核对</span>`;
     const useWindowTask = record.windowJobId && (
         !record.bitJobId || String(record.windowSyncUpdatedAt || '') >= String(record.bitSyncUpdatedAt || '')
     );
@@ -2343,7 +2347,7 @@ async function clearBitTaskLogs() {
             baseSnapshot = JSON.parse(JSON.stringify(db));
             render(); renderTrash();
             saveToCloud(true);
-            alert(`✅ 已清除 ${removedIds.size} 条任务日志`);
+            alert(`✔ 已清除 ${removedIds.size} 条任务日志`);
         } catch (error) {
             alert(`清除任务日志失败：
 ${bitSetupMessage(error)}`);
@@ -2405,7 +2409,7 @@ ${bitSetupMessage(error)}`);
                 baseSnapshot = JSON.parse(JSON.stringify(db));
                 lastKnownUpdatedAt = nowText;
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(buildMainDataPayload()));
-                document.getElementById('syncStatus').innerText = `✅ 已清除 ${removedIds.size} 条任务日志 ${getBeijingTimeString()}`;
+                document.getElementById('syncStatus').innerText = `✔ 已清除 ${removedIds.size} 条任务日志 ${getBeijingTimeString()}`;
                 render();
                 renderTrash();
                 return;
@@ -2933,7 +2937,7 @@ async function ensureCloudInitializedForAction() {
     }
     await syncFromCloud(false);
     if (lastKnownUpdatedAt) return true;
-    alert('⚠️ 尚未完成云端初始化，本次操作没有执行。\n请检查网络后再试。');
+    alert('⚠ 尚未完成云端初始化，本次操作没有执行。\n请检查网络后再试。');
     return false;
 }
 
@@ -2990,7 +2994,7 @@ async function syncFromCloud(silent = false) {
             rebuildActiveConnectors();
             baseSnapshot = JSON.parse(JSON.stringify(db));
             localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-            document.getElementById('syncStatus').innerText = `✅ 云端同步 ${getBeijingTimeString()}`;
+            document.getElementById('syncStatus').innerHTML = `<span class="sync-ic">✔</span>云端同步 ${getBeijingTimeString()}`;
         }
         render();
         await refreshBitIntegration(true);
@@ -3005,7 +3009,7 @@ async function syncFromCloud(silent = false) {
         if (local && totalInMemory === 0) {
             try { db = normalizeDb(JSON.parse(local)); rebuildActiveConnectors(); render(); } catch(e) {}
         }
-        document.getElementById('syncStatus').innerText = "❌ 同步失败";
+        document.getElementById('syncStatus').innerText = "✖ 同步失败";
     } finally {
         _isSyncing = false;
         if (!silent) showLoading(false);
@@ -3080,7 +3084,7 @@ async function _doSaveToCloud() {
     statusEl.innerText = "☁️ 正在上传...";
 
     if (!lastKnownUpdatedAt) {
-        if (!isSilent) alert("⚠️ 云端尚未初始化，本次修改未上传。\n系统将自动重新同步，同步完成后请重新操作。");
+        if (!isSilent) alert("⚠ 云端尚未初始化，本次修改未上传。\n系统将自动重新同步，同步完成后请重新操作。");
         statusEl.innerText = "☁️ 正在重新初始化...";
         clearTimeout(_saveTimer);
         _saveTimer = null;
@@ -3190,7 +3194,7 @@ async function _doSaveToCloud() {
             _hasPendingSave = true;
             statusEl.innerText = "☁️ 前一批已保存，继续上传后续修改...";
         } else {
-            statusEl.innerText = `✅ 保存成功 ${getBeijingTimeString()}`;
+            statusEl.innerText = `✔ 保存成功 ${getBeijingTimeString()}`;
         }
         // RPC 已提交：本次若改动了用户行（改窗口/停用/删除/改名等），数据库侧任务已生成，
         // 发广播让两台工具立即 claim，不再等轮询节拍。
@@ -3200,7 +3204,7 @@ async function _doSaveToCloud() {
         console.error('[save] 上传失败:', err);
         _hasPendingSave = true;
         if (!isSilent) _isSilentSave = false;
-        statusEl.innerText = "⚠️ 网络失败，仅本地保存（待重试）";
+        statusEl.innerText = "⚠ 网络失败，仅本地保存（待重试）";
         if (!_saveRetryTimer) {
             _saveRetryTimer = setTimeout(() => {
                 _saveRetryTimer = null;
@@ -3241,7 +3245,7 @@ async function autoResolveConflict(showMask = false) {
 
     if (!baseSnapshot || !latestData) {
         console.warn("无有效基线快照，保留本地待保存内容，不执行覆盖重载。");
-        document.getElementById('syncStatus').innerText = "⚠️ 缺少合并基线，本地修改仍保留，等待重试";
+        document.getElementById('syncStatus').innerText = "⚠ 缺少合并基线，本地修改仍保留，等待重试";
         return false;
     }
 
@@ -3445,11 +3449,11 @@ async function autoResolveConflict(showMask = false) {
 
     if (hasActivationClash || hasUsernameClash) {
         alert(hasUsernameClash
-            ? "⚠️ 用户名永久唯一冲突！\n\n另一个页面刚刚抢先使用了相同用户名，本次本地操作已取消，系统已加载云端最新数据。"
-            : "⚠️ 手慢无提示！\n\n您刚刚尝试激活的名额，已被其他同事抢先一步激活！\n为防止生成重复记录，您本次的激活操作已被拦截取消。\n\n系统已自动为您重新拉取最新的名额分配状态。"
+            ? "⚠ 用户名永久唯一冲突！\n\n另一个页面刚刚抢先使用了相同用户名，本次本地操作已取消，系统已加载云端最新数据。"
+            : "⚠ 手慢无提示！\n\n您刚刚尝试激活的名额，已被其他同事抢先一步激活！\n为防止生成重复记录，您本次的激活操作已被拦截取消。\n\n系统已自动为您重新拉取最新的名额分配状态。"
         );
         showLoading(false);
-        document.getElementById('syncStatus').innerHTML = `<span style="color:var(--danger); font-weight:bold;">❌ ${hasUsernameClash ? '用户名唯一冲突' : '激活手慢冲突'}</span>`;
+        document.getElementById('syncStatus').innerHTML = `<span style="color:var(--danger); font-weight:bold;">✖ ${hasUsernameClash ? '用户名唯一冲突' : '激活手慢冲突'}</span>`;
         // 把当前脏数据用云端最新版本完全覆盖重载
         db.users = latestData.users;
         db.unused = latestData.unused;
@@ -3488,7 +3492,7 @@ async function autoResolveConflict(showMask = false) {
     
     if (fieldConflicts.length) {
         const unique = [...new Set(fieldConflicts.map(item => `${item.username}：${item.field}`))];
-        alert(`⚠️ 检测到其他用户同时修改同一资料：\n\n${unique.join('\n')}\n\n云端先保存的值已保留，本页面没有静默覆盖。其他不冲突的修改仍会继续保存。`);
+        alert(`⚠ 检测到其他用户同时修改同一资料：\n\n${unique.join('\n')}\n\n云端先保存的值已保留，本页面没有静默覆盖。其他不冲突的修改仍会继续保存。`);
     }
 
     // 静默保存合并后的结果
@@ -3675,7 +3679,7 @@ function render(forceSort = false) {
             <td class="editable detail-cell" data-f="activeTime">${activeTime}</td>
             <td class="editable detail-cell" data-f="expiry">${expiry}</td>
             <td class="editable amount-cell" data-f="amount" style="color:var(--accent)">${amount}</td>
-            <td class="status-cell"><span style="color:var(--${st}); font-size:11px; font-weight:bold">${st==='expiring'?'⚠️即将到期':st==='active'?'✅有效':'❌过期'}</span></td>
+            <td class="status-cell"><span style="color:var(--${st}); font-size:11px; font-weight:bold">${st==='expiring'?'⚠即将到期':st==='active'?'✔有效':'✖过期'}</span></td>
             <td class="window-change-cell"><button class="btn btn-ghost btn-sm" onclick="openWindowChangeModal('${u.id}')">修改</button></td>
             <td class="rename-cell"><button class="btn btn-ghost btn-sm" onclick="openRenameUserModal('${u.id}')">改名称</button></td>
             <td class="row-actions">
@@ -3848,7 +3852,7 @@ async function activate(id) {
         await syncFromCloud(true);
         if (!db.unused.some(x => x.id === id)) {
             showLoading(false);
-            alert('⚠️ 手慢了！\n\n您要激活的名额【' + u.username + '】已被其他同事抢先激活！\n\n系统已刷新最新数据。');
+            alert('⚠ 手慢了！\n\n您要激活的名额【' + u.username + '】已被其他同事抢先激活！\n\n系统已刷新最新数据。');
             render();
             return;
         }
@@ -3862,7 +3866,7 @@ async function activate(id) {
             const stillAvailable = cloudUnused.some(x => x.id === id);
             if (!stillAvailable) {
                 showLoading(false);
-                alert('⚠️ 手慢了！\n\n您要激活的名额【' + u.username + '】已被其他同事抢先激活！\n\n系统已刷新最新数据。');
+                alert('⚠ 手慢了！\n\n您要激活的名额【' + u.username + '】已被其他同事抢先激活！\n\n系统已刷新最新数据。');
                 db.unused = cloudUnused;
                 baseSnapshot = JSON.parse(JSON.stringify(db));
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
@@ -3882,7 +3886,7 @@ async function activate(id) {
     // ── 验证通过，执行激活 ──
     const slot = db.unused.find(x => x.id === id);
     if (!slot) {
-        alert('⚠️ 名额数据异常，请刷新后重试！');
+        alert('⚠ 名额数据异常，请刷新后重试！');
         render();
         return;
     }
@@ -3904,7 +3908,7 @@ async function activate(id) {
     } catch (error) {
         const msg = String(error.message || error);
         const isGhost = /云端找不到该账号|USER_NOT_FOUND/.test(msg);
-        alert('激活失败：\n' + msg + (isGhost ? '\n\n⚠️ 该名额只存在于本机、云端没有这条记录（幽灵名额）。\n请到“批量新增名额 → 🧹 清理本机幽灵名额”清理后重新添加。' : ''));
+        alert('激活失败：\n' + msg + (isGhost ? '\n\n⚠ 该名额只存在于本机、云端没有这条记录（幽灵名额）。\n请到“批量新增名额 → 🧹 清理本机幽灵名额”清理后重新添加。' : ''));
         await syncFromCloud(true);
         render();
         return false;
@@ -4092,7 +4096,7 @@ async function moveUserToTrash(id, opts = {}) {
             return true;
         } catch (error) {
             delete user._bitPendingDisableKey;
-            alert(`❌ ${user.username} 未能移入回收站：\n${bitSetupMessage(error)}\n\n为避免漏停员工号，本次前端操作已取消。`);
+            alert(`✖ ${user.username} 未能移入回收站：\n${bitSetupMessage(error)}\n\n为避免漏停员工号，本次前端操作已取消。`);
             return false;
         } finally {
             showLoading(false);
@@ -4156,7 +4160,7 @@ async function permanentlyDelete(id) {
         renderTrash();
         render();
     } catch (error) {
-        alert(`❌ 删除任务创建失败，前端记录未删除：\n${bitSetupMessage(error)}`);
+        alert(`✖ 删除任务创建失败，前端记录未删除：\n${bitSetupMessage(error)}`);
     } finally {
         showLoading(false);
     }
@@ -4195,7 +4199,7 @@ async function restore(id) {
             render();
         } catch (error) {
             delete restored._bitPendingRecoverKey;
-            alert(`❌ ${restored.username} 续费失败：\n${bitSetupMessage(error)}\n\n为避免前端已恢复但 BitBrowser 仍停用，本次操作已取消。`);
+            alert(`✖ ${restored.username} 续费失败：\n${bitSetupMessage(error)}\n\n为避免前端已恢复但 BitBrowser 仍停用，本次操作已取消。`);
         } finally {
             showLoading(false);
         }
@@ -4542,25 +4546,25 @@ function makeEditable(el, id, field) {
       if(u) {
         if (field === 'password') {
             if (!rawInput) {
-                alert('❌ 密码不能为空。');
+                alert('✖ 密码不能为空。');
                 render();
                 return;
             }
             if (rawInput.length > 100 || /[\u0000-\u001f]/.test(rawInput)) {
-                alert('❌ 密码不能包含控制字符，且最多100个字符。');
+                alert('✖ 密码不能包含控制字符，且最多100个字符。');
                 render();
                 return;
             }
         }
         if (field === 'windows') {
             if (!/^\d+$/.test(rawInput)) {
-                alert('❌ 可创建窗口总数必须是大于等于 0 的整数。');
+                alert('✖ 可创建窗口总数必须是大于等于 0 的整数。');
                 render();
                 return;
             }
             const targetWindowCount = Number(rawInput);
             if (!Number.isSafeInteger(targetWindowCount) || targetWindowCount < 0) {
-                alert('❌ 可创建窗口总数超出有效整数范围。');
+                alert('✖ 可创建窗口总数超出有效整数范围。');
                 render();
                 return;
             }
@@ -4584,7 +4588,7 @@ function makeEditable(el, id, field) {
             } catch (error) {
                 u.windows = previousWindows;
                 u.windowTarget = previousTarget;
-                alert(`❌ 窗口额度任务未创建：\n${bitSetupMessage(error)}`);
+                alert(`✖ 窗口额度任务未创建：\n${bitSetupMessage(error)}`);
                 render();
                 return;
             }
@@ -4596,17 +4600,17 @@ function makeEditable(el, id, field) {
         // 用户名字段需检查唯一性
         if (field === 'username') {
             if (newVal === '-') {
-                alert('❌ 用户名不能为空。');
+                alert('✖ 用户名不能为空。');
                 render();
                 return;
             }
             if (!isUsernameUnique(newVal, id)) {
-                alert(`❌ 用户名「${newVal}」已存在（用户列表/名额/回收站中），请更换！`);
+                alert(`✖ 用户名「${newVal}」已存在（用户列表/名额/回收站中），请更换！`);
                 render(); // 恢复原值
                 return;
             }
             if (newVal.length > 100 || /[,，\u0000-\u001f]/.test(newVal)) {
-                alert('❌ 用户名不能包含逗号或控制字符，且最多100个字符。');
+                alert('✖ 用户名不能包含逗号或控制字符，且最多100个字符。');
                 render();
                 return;
             }
@@ -4624,7 +4628,7 @@ function makeEditable(el, id, field) {
                     { newUsername: newVal }
                 );
             } catch (error) {
-                alert(`❌ 用户名修改任务未创建，网页用户名保持不变：\n${bitSetupMessage(error)}`);
+                alert(`✖ 用户名修改任务未创建，网页用户名保持不变：\n${bitSetupMessage(error)}`);
                 render();
                 return;
             }
@@ -4990,17 +4994,17 @@ async function confirmMultiUnused() {
         toAdd.push({ id: 'un_'+Date.now()+Math.random(), username: uname, password: p[1]||DEFAULT_PWD, windows: winRaw });
     });
     if (duplicates.length > 0) {
-        alert(`❌ 以下 ${duplicates.length} 个用户名已存在，全部操作已中止，请修正后重新提交：\n\n${duplicates.join('\n')}`);
+        alert(`✖ 以下 ${duplicates.length} 个用户名已存在，全部操作已中止，请修正后重新提交：\n\n${duplicates.join('\n')}`);
         return;
     }
     if (badWindows.length > 0) {
-        alert(`❌ 以下 ${badWindows.length} 条窗口数不是 10、25、50 或 100，全部操作已中止，请修正后重新提交：\n\n${badWindows.join('\n')}`);
+        alert(`✖ 以下 ${badWindows.length} 条窗口数不是 10、25、50 或 100，全部操作已中止，请修正后重新提交：\n\n${badWindows.join('\n')}`);
         return;
     }
     try {
         await reserveBitUsernames(toAdd);
     } catch (error) {
-        alert(`❌ 添加中止，用户名永久唯一校验失败：\n${bitSetupMessage(error)}`);
+        alert(`✖ 添加中止，用户名永久唯一校验失败：\n${bitSetupMessage(error)}`);
         return;
     }
     // 【修复】先等云端确认写入，成功后才保存到本地，杜绝“只存在于本机”的幽灵名额
@@ -5031,9 +5035,9 @@ async function confirmMultiUnused() {
     render();
     if (failed.length) {
         const detail = failed.slice(0, 10).map(f => `${f.rec.username}：${f.message}`).join('\n');
-        alert(`❌ ${failed.length} / ${toAdd.length} 条名额未写入云端，已回滚本机记录：\n\n${detail}` +
+        alert(`✖ ${failed.length} / ${toAdd.length} 条名额未写入云端，已回滚本机记录：\n\n${detail}` +
             (failed.length > 10 ? `\n…另有 ${failed.length - 10} 条` : '') +
-            `\n\n${okList.length ? `✅ 其中 ${okList.length} 条已成功写入云端。\n` : ''}请检查手机网络后重试。`);
+            `\n\n${okList.length ? `✔ 其中 ${okList.length} 条已成功写入云端。\n` : ''}请检查手机网络后重试。`);
         return;
     }
     closeModal('multiUnusedModal');
@@ -5100,7 +5104,7 @@ async function repairLocalSlots() {
     const stale = db.unused.filter(u => cloudNotUnusedIds.has(String(u.id)));
     const orphans = [...ghosts, ...stale];
     if (!orphans.length) {
-        alert(`✅ 本机与云端一致：\n本机待激活 ${db.unused.length} 条，云端待激活 ${cloudUnusedIds.size} 条，全部能对上。`);
+        alert(`✔ 本机与云端一致：\n本机待激活 ${db.unused.length} 条，云端待激活 ${cloudUnusedIds.size} 条，全部能对上。`);
         return;
     }
     const lines = orphans.slice(0, 30).map(u => `${u.username}${cloudIds.has(String(u.id)) ? '（云端已不是待激活）' : '（云端没有）'}`).join('\n');
@@ -5115,7 +5119,7 @@ async function repairLocalSlots() {
     }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(buildMainDataPayload()));
     render();
-    alert(`✅ 已清理 ${orphans.length} 条：云端没有 ${ghosts.length} 条，云端已不是待激活 ${stale.length} 条。\n本机待激活剩余 ${db.unused.length} 条。`);
+    alert(`✔ 已清理 ${orphans.length} 条：云端没有 ${ghosts.length} 条，云端已不是待激活 ${stale.length} 条。\n本机待激活剩余 ${db.unused.length} 条。`);
 }
 function openMultiUnusedModal() { document.getElementById('multiUnusedModal').classList.add('open'); }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
@@ -5993,7 +5997,7 @@ function showLoading(s, options = {}) {
             baseSnapshot = snapshotMainData();
             rebuildActiveConnectors();
             const statusEl = document.getElementById('syncStatus');
-            if (statusEl) statusEl.innerText = `✅ 云端同步 ${beijingTimeString()}`;
+            if (statusEl) statusEl.innerHTML = `<span class="sync-ic">✔</span>云端同步 ${beijingTimeString()}`;
             render();
             if (typeof renderTrash === 'function') renderTrash();
             if (typeof renderBitIntegration === 'function') renderBitIntegration();
@@ -6176,7 +6180,7 @@ function showLoading(s, options = {}) {
             } else if (_hasPendingSave) {
                 statusEl.innerText = '继续上传后续修改...';
             } else {
-                statusEl.innerText = `✅ 已同步 ${beijingTimeString()}`;
+                statusEl.innerText = `✔ 已同步 ${beijingTimeString()}`;
             }
             return { ok: failed.length === 0, failedIds: failed, savedIds: saved };
         } catch (error) {
@@ -6292,7 +6296,7 @@ function showLoading(s, options = {}) {
             render();
             return completed !== false;
         } catch (error) {
-            alert(`✅ 付款已确认，但续费尚未完成：\n${error?.message || error}\n\n请不要再次付款。订单号：${payment.orderNo}`);
+            alert(`✔ 付款已确认，但续费尚未完成：\n${error?.message || error}\n\n请不要再次付款。订单号：${payment.orderNo}`);
             return false;
         }
     }
@@ -6350,7 +6354,7 @@ function showLoading(s, options = {}) {
         } catch (error) {
             rollbackLocal();
             const message = typeof bitSetupMessage === 'function' ? bitSetupMessage(error) : (error?.message || error);
-            alert(`❌ ${record.username} 未能移入回收站：\n${message}\n\n任务提交失败，本次页面移动已回滚。`);
+            alert(`✖ ${record.username} 未能移入回收站：\n${message}\n\n任务提交失败，本次页面移动已回滚。`);
             return false;
         }
     }
@@ -6505,7 +6509,7 @@ function showLoading(s, options = {}) {
                 return completed !== false;
             } catch (error) {
                 if (rollbackLocal) rollbackLocal();
-                alert(`✅ 付款已确认，但套餐调整或续费恢复尚未完成：\n${error?.message || error}\n\n请不要再次付款，稍后点击续费继续原订单。订单号：${payment.orderNo}`);
+                alert(`✔ 付款已确认，但套餐调整或续费恢复尚未完成：\n${error?.message || error}\n\n请不要再次付款，稍后点击续费继续原订单。订单号：${payment.orderNo}`);
                 return false;
             }
         }
@@ -6560,7 +6564,7 @@ function showLoading(s, options = {}) {
             return completed !== false;
         } catch (error) {
             if (rollbackLocal) rollbackLocal();
-            alert(`✅ 付款已确认，但续费恢复尚未完成：\n${error?.message || error}\n\n请不要再次付款。订单号：${payment.orderNo}`);
+            alert(`✔ 付款已确认，但续费恢复尚未完成：\n${error?.message || error}\n\n请不要再次付款。订单号：${payment.orderNo}`);
             return false;
         }
     }
@@ -6676,7 +6680,7 @@ function showLoading(s, options = {}) {
             showLoading(false);
         }
         if (errors.length) {
-            const paid = payment ? `✅ 付款已确认，但有 ${errors.length} 个员工号尚未完成。请不要重复付款。\n订单号：${payment.orderNo}\n\n` : '';
+            const paid = payment ? `✔ 付款已确认，但有 ${errors.length} 个员工号尚未完成。请不要重复付款。\n订单号：${payment.orderNo}\n\n` : '';
             alert(paid + errors.join('\n'));
             return false;
         }
@@ -6910,3 +6914,4 @@ window.addEventListener('beforeunload', () => {
 </script>
 </body>
 </html>
+
