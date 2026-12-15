@@ -193,6 +193,10 @@
     .header .sync-info { flex:0 0 auto; min-width:0; max-width:none; overflow:visible; text-overflow:clip; white-space:nowrap; font-size:10px; letter-spacing:-0.2px; margin-left:0 !important; }
     .header .btn { flex:0 0 auto; padding:2px 5px; font-size:8.5px; white-space:nowrap; }
     .header .operation-log-btn, .header .bit-link-btn { min-width:0; padding:2px 5px; }
+    /* 顶部栏常驻置顶：手机端把滚动容器交还给 html（body 上的 overflow-x/y 会让 position:sticky 失效） */
+    html { overflow-x:hidden; overflow-y:auto; }
+    body { overflow-x:visible; overflow-y:visible; }
+    .header { position:sticky; top:0; z-index:100; }
     .bit-job-toolbar { align-items:flex-start; flex-wrap:wrap; gap:7px; }
     .bit-job-toolbar-actions { width:100%; flex-basis:100%; justify-content:space-between; }
     .bit-job-toolbar-actions .bit-job-search { flex:1; width:auto; }
