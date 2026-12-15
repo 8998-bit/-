@@ -28,8 +28,8 @@
   .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: var(--success); color: #000; padding: 8px 20px; border-radius: 4px; font-weight: bold; font-size: 12px; z-index: 9999; opacity: 0; transition: opacity 0.3s, transform 0.3s; pointer-events: none; box-shadow: 0 4px 15px rgba(46, 213, 115, 0.4); }
   .toast.show { opacity: 1; transform: translate(-50%, 10px); }
 
-  .stats-bar { display:grid; grid-template-columns:repeat(5, 1fr); gap:10px; padding: 20px; width:min(calc(100% - 48px), var(--adaptive-shell-width)); max-width:none; margin:0 auto; }
-  .stat-card { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:10px; cursor:pointer; transition: 0.2s; }
+  .stats-bar { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:10px; padding: 20px; width:min(calc(100% - 48px), var(--adaptive-shell-width)); max-width:none; margin:0 auto; }
+  .stat-card { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:10px; cursor:pointer; transition: 0.2s; min-width:0; overflow:hidden; }
   .stat-card.active { border: 2px solid var(--accent); background: var(--surface2); }
   .stat-label { font-size:11px; color:var(--text3); }
   .stat-value { font-family:'Syne',sans-serif; font-size:19px; font-weight: 800; }
@@ -48,6 +48,8 @@
   .user-table td { padding-left:6px; padding-right:6px; }
   .user-table .btn-sm { padding-left:6px; padding-right:6px; }
   .user-table .row-actions-inner { gap:3px; }
+  /* 密码列仅在数据层保留，网页两端均不展示（复制/导出仍包含密码） */
+  .pwd-col { display:none !important; }
   th { background:var(--surface2); color:#90ee90; font-size:12px; padding:12px 10px; text-align:left; border-bottom:1px solid var(--border); white-space: nowrap; }
   
   td { padding:10px; font-size:14px; border-bottom:1px solid var(--border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -187,10 +189,13 @@
     .bit-job-list { max-height:58vh; }
     .bit-job-row { min-width:890px; padding:8px 10px; font-size:11px; }
     .stats-bar, .unused-container, .main-content { width:100%; padding-left:8px; padding-right:8px; box-sizing:border-box; }
-    .stats-bar { gap:4px; overflow:hidden; grid-template-columns:repeat(5, minmax(0, 1fr)); }
-    .stat-card { padding:7px 5px; min-width:0; }
+    .stats-bar { gap:3px; overflow:hidden; grid-template-columns:auto auto auto auto minmax(0, 1fr); }
+    .stat-card { padding:5px 4px; min-width:0; overflow:hidden; }
     .stat-label { font-size:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .stat-value { font-size:16px; }
+    .stat-value { font-size:13px; }
+    #usageStats { align-items:flex-start; justify-content:flex-start; gap:1px; overflow:hidden; width:100%; padding:5px 6px; }
+    #usageStats .stat-label { display:none; }
+    #usageStats .usage-row { font-size:9px; line-height:1.5; width:100%; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .unused-box { max-width:100%; box-sizing:border-box; }
     .unused-list { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:4px; }
     .unused-item { min-width:0; padding:3px 3px; gap:2px; justify-content:flex-start; font-size:9px; overflow:hidden; }
@@ -318,7 +323,7 @@
           <th width="78">归属<input type="text" class="col-filter" data-col="owner" oninput="onFilterInput()"></th>
           <th width="95">窗口<span class="header-stat" id="statWindows">/0</span><input type="text" class="col-filter" data-col="windows" oninput="onFilterInput()"></th>
           <th width="96">用户<span class="header-stat" id="statUsers">/0</span><input type="text" class="col-filter" data-col="username" oninput="onFilterInput()"></th>
-          <th width="86">密码<input type="text" class="col-filter" data-col="password" oninput="onFilterInput()"></th>
+          <th width="86" class="pwd-col">密码<input type="text" class="col-filter" data-col="password" oninput="onFilterInput()"></th>
           <th width="90">微信<input type="text" class="col-filter" data-col="wechat" oninput="onFilterInput()"></th>
           <th width="90">咸鱼<input type="text" class="col-filter" data-col="xianyu" oninput="onFilterInput()"></th>
           <th width="88">激活时间<input type="text" class="col-filter" data-col="activeTime" oninput="onFilterInput()"></th>
@@ -456,7 +461,7 @@
 <div class="modal-overlay" id="multiUnusedModal">
   <div class="modal">
     <h3 style="font-size:14px; margin-bottom:10px; color:var(--unused)">批量新增名额</h3>
-    <textarea id="multiUnusedInput" style="width:100%; height:180px; background:#000; border:1px solid var(--border); color:#fff; padding:10px; font-size:12px" placeholder="用户名 | 密码 | 窗口数（支持空格、Tab、| 或 ｜ 分隔；窗口数填 50 或 100）"></textarea>
+    <textarea id="multiUnusedInput" style="width:100%; height:180px; background:#000; border:1px solid var(--border); color:#fff; padding:10px; font-size:12px" placeholder="用户名 | 密码 | 窗口数（支持空格、Tab、| 或 ｜ 分隔；窗口数填 10、25、50 或 100）"></textarea>
     <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:15px">
       <button class="btn btn-ghost" onclick="repairLocalSlots()">🧹 清理本机幽灵名额</button>
       <button class="btn btn-ghost" onclick="closeModal('multiUnusedModal')">取消</button>
@@ -547,6 +552,90 @@
 const SUPABASE_URL = 'https://xlmnfzocrlqvbzzrdshr.supabase.co';const APP_VERSION = '0.0.9'; // 🏷 版本号：改版本时递增（左上角显示） 
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhsbW5mem9jcmxxdmJ6enJkc2hyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5ODMyMjAsImV4cCI6MjA5MDU1OTIyMH0.Pvhl7JTz-FmOZ6J_aT8kBRve3ZrjOIIVVekr4jTZXUM';
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ===== Realtime 唤醒通道（B 方案）=====
+// 任务由数据库在 update_user_anon 内生成（bit_tasks 的 v2 协议：origin/request_id/change_seq）。
+// 这里不写任何表，只在保存 RPC 成功、任务已落库后发一条 broadcast，
+// 两台联动工具的长连接立刻收到并立即 claim。消息走 Phoenix 内存总线，不碰 Postgres、不产生 WAL。
+const BIT_WAKE_TOPIC = 'bb-wake';
+let bitWakeChannel = null;
+let bitWakeReady = false;
+let _lastWakeAt = 0;
+let _wakeChannelStatus = '未初始化';
+let _wakeTimes = 0;
+
+// 右下角常驻小徽标：不碰任何业务提示，只用来看推送通道到底通没通
+function _updateWakeBadge() {
+    try {
+        if (!document.body) return;
+        let el = document.getElementById('wakeBadge');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'wakeBadge';
+            el.style.cssText = 'position:fixed;right:8px;bottom:8px;z-index:2147483647;font:12px/1.5 monospace;padding:4px 8px;border-radius:6px;background:rgba(0,0,0,.78);color:#fff;pointer-events:none;opacity:.85;';
+            document.body.appendChild(el);
+        }
+        const ok = bitWakeReady ? '已连接' : ('未连接(' + _wakeChannelStatus + ')');
+        const sent = _wakeTimes ? (' | 已发 ' + _wakeTimes + ' 次') : '';
+        el.textContent = '推送通道: ' + ok + sent;
+        el.style.background = bitWakeReady ? 'rgba(0,100,40,.85)' : 'rgba(120,20,20,.85)';
+    } catch (e) { /* 徽标坏了不影响业务 */ }
+}
+
+function initBitWakeChannel() {
+    try {
+        if (bitWakeChannel || typeof supabaseClient === 'undefined' || !supabaseClient) return;
+        bitWakeChannel = supabaseClient.channel(BIT_WAKE_TOPIC, {
+            config: { broadcast: { self: false } }
+        });
+        bitWakeChannel.subscribe((status) => {
+            bitWakeReady = (status === 'SUBSCRIBED');
+            if (!bitWakeReady) console.warn('[wake] channel status:', status);
+            _wakeChannelStatus = String(status || '');
+            _updateWakeBadge();
+        });
+    } catch (e) {
+        console.warn('[wake] init failed:', e && e.message ? e.message : e);
+    }
+}
+
+function _emitBitWake(retry) {
+    try {
+        initBitWakeChannel();
+        if (!bitWakeChannel) return;
+        if (!bitWakeReady && retry > 0) {
+            setTimeout(() => _emitBitWake(retry - 1), 400);
+            return;
+        }
+        bitWakeChannel.send({
+            type: 'broadcast',
+            event: 'wake',
+            payload: { t: Date.now() }
+        });
+        _wakeTimes += 1;
+        _updateWakeBadge();
+    } catch (e) {
+        console.warn('[wake] send failed:', e && e.message ? e.message : e);
+        _wakeChannelStatus = '发送异常';
+        _updateWakeBadge();
+    }
+}
+
+// 同一批保存可能连续触发，150 毫秒内只发一条：既能压掉同一次点击的重复触发，
+// 又不会把「连续改几个账号」时后面几条的广播吞掉
+function sendBitWake() {
+    const now = Date.now();
+    if (now - _lastWakeAt < 150) return;
+    _lastWakeAt = now;
+    _emitBitWake(3);
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { initBitWakeChannel(); _updateWakeBadge(); });
+} else {
+    initBitWakeChannel();
+    _updateWakeBadge();
+}
 const STORAGE_KEY = 'uf_v45_db:main';
 const ROW_ID = 1; 
 
@@ -2482,7 +2571,10 @@ function renderUsageStats() {
     });
     const fmtUsed = (v) => v === null ? '--' : v;
     const fmtTotal = (v) => v === null || v === 0 ? '--' : v;
-    const rows = items.map(item => `<div class="usage-row"><b>${escapeHtml(item.name)}</b> <span class="u-num">${fmtUsed(item.usedWindows)}</span>/${fmtTotal(item.totalWindows)} · 员工 <span class="u-num">${fmtUsed(item.usedEmployees)}</span>/${fmtTotal(item.totalEmployees)}</div>`);
+    const rows = items.map(item => {
+        const tip = `${item.name}：窗口 ${fmtUsed(item.usedWindows)}/${fmtTotal(item.totalWindows)}，员工 ${fmtUsed(item.usedEmployees)}/${fmtTotal(item.totalEmployees)}`;
+        return `<div class="usage-row" title="${escapeHtml(tip)}"><b>${escapeHtml(item.name)}</b> <span class="u-num">${fmtUsed(item.usedWindows)}</span>/${fmtTotal(item.totalWindows)} · 员工 <span class="u-num">${fmtUsed(item.usedEmployees)}</span>/${fmtTotal(item.totalEmployees)}</div>`;
+    });
     if (rows.length) {
         el.style.display = 'flex';
         el.innerHTML = `<div class="stat-label">窗口 / 员工用量</div>` + rows.join('');
@@ -3022,6 +3114,9 @@ async function _doSaveToCloud() {
         } else {
             statusEl.innerText = `✅ 保存成功 ${getBeijingTimeString()}`;
         }
+        // RPC 已提交：本次若改动了用户行（改窗口/停用/删除/改名等），数据库侧任务已生成，
+        // 发广播让两台工具立即 claim，不再等轮询节拍。
+        if (writeCount > 0) sendBitWake();
         if (_saveRetryTimer) { clearTimeout(_saveRetryTimer); _saveRetryTimer = null; }
     } catch (err) {
         console.error('[save] 上传失败:', err);
@@ -3496,7 +3591,7 @@ function render(forceSort = false) {
             <td class="editable" data-f="owner">${owner}</td>
             <td>${windows}</td>
             <td class="detail-cell copy-on-click" title="${username}｜单击复制用户名"><b>${username}</b></td>
-            <td class="editable detail-cell copy-on-click" data-f="password" title="单击复制密码，双击修改">${password}</td>
+            <td class="editable detail-cell copy-on-click pwd-col" data-f="password" title="单击复制密码，双击修改">${password}</td>
             <td class="editable detail-cell" data-f="wechat">${wechat}</td>
             <td class="editable detail-cell" data-f="xianyu">${xianyu}</td>
             <td class="editable detail-cell" data-f="activeTime">${activeTime}</td>
@@ -4253,7 +4348,7 @@ function renderStatsBar() {
     const labels = { all:'总用户', active:'有效', expiring:'即将到期', unused:'待激活' };
     const cards = Object.keys(labels).map(k => `<div class="stat-card ${currentFilter===k?'active':''}" onclick="currentFilter='${k}';render()"><div class="stat-label">${labels[k]}</div><div class="stat-value" style="color:var(--${k==='all'?'accent':k})">${s[k]}</div></div>`).join('');
     // 用量卡片（联动工具窗口/员工用量），占原“待激活”右侧位置，不可点击筛选
-    const usageCard = `<div class="stat-card" id="usageStats" style="display:none; cursor:default; text-align:center; justify-content:center;"></div>`;
+    const usageCard = `<div class="stat-card" id="usageStats" style="display:none; cursor:default; text-align:left; justify-content:flex-start;"></div>`;
     document.getElementById('statsBar').innerHTML = cards + usageCard;
     renderUsageStats(); // 重建用量卡后立即回填，避免切换筛选时消失
 }
@@ -4808,7 +4903,7 @@ async function confirmMultiUnused() {
             return;
         }
         const winRaw = (p[2] !== undefined && p[2] !== '') ? String(p[2]).trim() : String(DEFAULT_WINDOWS);
-        if (!/^(50|100)$/.test(winRaw)) {
+        if (!/^(10|25|50|100)$/.test(winRaw)) {
             badWindows.push(uname + '：窗口数 ' + winRaw);
             return;
         }
@@ -4820,7 +4915,7 @@ async function confirmMultiUnused() {
         return;
     }
     if (badWindows.length > 0) {
-        alert(`❌ 以下 ${badWindows.length} 条窗口数不是 50 或 100，全部操作已中止，请修正后重新提交：\n\n${badWindows.join('\n')}`);
+        alert(`❌ 以下 ${badWindows.length} 条窗口数不是 10、25、50 或 100，全部操作已中止，请修正后重新提交：\n\n${badWindows.join('\n')}`);
         return;
     }
     try {
