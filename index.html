@@ -3763,7 +3763,6 @@ function render(forceSort = false) {
         
         tr.innerHTML = `
             <td>
-                <span class="star-btn ${u.isStarred?'active':''}" onclick="toggleStar('${u.id}')">★</span>
                 <input type="checkbox" class="user-cb" data-id="${u.id}" onclick="updateBatchBar()">
             </td>
             <td><button class="btn btn-ghost btn-sm" onclick="copyUserSummary('${u.id}')">复制</button></td>
