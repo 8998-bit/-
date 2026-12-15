@@ -195,7 +195,7 @@
     .stat-value { font-size:13px; }
     #usageStats { align-items:flex-start; justify-content:flex-start; gap:1px; overflow:hidden; width:100%; padding:5px 6px; }
     #usageStats .stat-label { display:none; }
-    #usageStats .usage-row { font-size:9px; line-height:1.5; width:100%; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    #usageStats .usage-row { font-size:var(--u-font, 9px); line-height:1.5; width:100%; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .unused-box { max-width:100%; box-sizing:border-box; }
     .unused-list { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:4px; }
     .unused-item { min-width:0; padding:3px 3px; gap:2px; justify-content:flex-start; font-size:9px; overflow:hidden; }
@@ -296,7 +296,7 @@
 
 <header class="header">
   <div style="display:flex; align-items:center">
-    <div class="logo">比特 <span style="font-size:0.7em;opacity:0.75">v0.0.9</span></div>
+    <div class="logo"><span style="font-size:0.85em;opacity:0.8">V0.1</span></div>
     <span class="sync-info" id="syncStatus">连接中...</span>
   </div>
   <div style="display:flex; gap:8px;">
@@ -549,7 +549,7 @@
 
 <script>
 // ================== 核心配置 ==================
-const SUPABASE_URL = 'https://xlmnfzocrlqvbzzrdshr.supabase.co';const APP_VERSION = '0.0.9'; // 🏷 版本号：改版本时递增（左上角显示） 
+const SUPABASE_URL = 'https://xlmnfzocrlqvbzzrdshr.supabase.co';const APP_VERSION = '0.1'; // 🏷 版本号：改版本时递增（左上角显示） 
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhsbW5mem9jcmxxdmJ6enJkc2hyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5ODMyMjAsImV4cCI6MjA5MDU1OTIyMH0.Pvhl7JTz-FmOZ6J_aT8kBRve3ZrjOIIVVekr4jTZXUM';
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -2578,10 +2578,88 @@ function renderUsageStats() {
     if (rows.length) {
         el.style.display = 'flex';
         el.innerHTML = `<div class="stat-label">窗口 / 员工用量</div>` + rows.join('');
+        fitStatsBar();
     } else {
         el.style.display = 'none';
         el.innerHTML = '';
     }
+}
+
+// 窄屏：五张卡按各自内容需要分宽度，并把整行铺满（不做等分，也不写死列宽）
+function fitStatsBar() {
+    const bar = document.getElementById('statsBar');
+    if (!bar) return;
+    const usageEl = document.getElementById('usageStats');
+    const mobile = !!(window.matchMedia && window.matchMedia('(max-width: 720px)').matches);
+    if (!mobile) {
+        bar.style.removeProperty('grid-template-columns');
+        if (usageEl) usageEl.style.removeProperty('--u-font');
+        return;
+    }
+    if (usageEl) usageEl.style.removeProperty('--u-font');
+    const cards = Array.from(bar.children);
+    if (!cards.length) return;
+    const gap = parseFloat(getComputedStyle(bar).columnGap) || 0;
+    const avail = bar.clientWidth - gap * (cards.length - 1);
+    if (avail <= 0) return;
+
+    // 1) 先量出每张卡「内容需要多宽」
+    bar.style.gridTemplateColumns = cards.map(() => 'max-content').join(' ');
+    const natural = cards.map(card => card.getBoundingClientRect().width);
+    const sum = natural.reduce((a, b) => a + b, 0);
+    if (!sum) return;
+
+    // 2) 按需要宽度的比例分摊整行宽度：谁要得多谁拿得多，合计正好铺满
+    const scale = avail / sum;
+    bar.style.gridTemplateColumns = natural.map(w => (w * scale).toFixed(2) + 'px').join(' ');
+
+    // 3) 再按第五列分到的宽度定字号（有过大的上限，避免字体突兀）
+    if (!usageEl) return;
+    fitUsageRows(usageEl);
+
+    // 4) 字号封顶后多出来的宽度，匀给前四张卡，第五列只留刚好放下文字的宽度
+    const rows = Array.from(usageEl.querySelectorAll('.usage-row'));
+    if (!rows.length) return;
+    const need = rows.reduce((max, row) => Math.max(max, row.scrollWidth), 0) + 16;
+    const fifthWidth = natural[natural.length - 1] * scale;
+    const spare = fifthWidth - need;
+    if (spare <= 2) return;
+    const headNatural = natural.slice(0, -1);
+    const headSum = headNatural.reduce((a, b) => a + b, 0);
+    if (headSum <= 0) return;
+    const cols = headNatural.map(w => (w * scale + spare * (w / headSum)).toFixed(2) + 'px');
+    cols.push(need.toFixed(2) + 'px');
+    bar.style.gridTemplateColumns = cols.join(' ');
+}
+
+// 第五张卡：让每条线路文字按当前卡片宽度等比放大，铺满不留右侧空白（窄屏才会启用）
+function fitUsageRows(el) {
+    if (!el) return;
+    if (!window.matchMedia || !window.matchMedia('(max-width: 720px)').matches) {
+        el.style.removeProperty('--u-font');
+        return;
+    }
+    const rows = Array.from(el.querySelectorAll('.usage-row'));
+    if (!rows.length) return;
+    const avail = el.clientWidth - 16; // 扣掉卡片左右 padding，再留一点右侧呼吸位
+    if (avail <= 40) return;
+    rows.forEach(row => { row.style.fontSize = '100px'; });
+    const widest = rows.reduce((max, row) => Math.max(max, row.scrollWidth), 0);
+    rows.forEach(row => { row.style.fontSize = ''; });
+    if (!widest) return;
+    const size = Math.max(8, Math.min(avail / widest * 100, 10.5));
+    el.style.setProperty('--u-font', size.toFixed(2) + 'px');
+}
+
+let _fitUsageTimer = null;
+function scheduleFitUsageRows() {
+    clearTimeout(_fitUsageTimer);
+    _fitUsageTimer = setTimeout(fitStatsBar, 120);
+}
+window.addEventListener('resize', scheduleFitUsageRows);
+window.addEventListener('orientationchange', scheduleFitUsageRows);
+if (window.matchMedia) {
+    try { window.matchMedia('(max-width: 720px)').addEventListener('change', scheduleFitUsageRows); } catch (e) {}
 }
 
 async function refreshBitIntegration(silent = true) {
@@ -4351,6 +4429,7 @@ function renderStatsBar() {
     const usageCard = `<div class="stat-card" id="usageStats" style="display:none; cursor:default; text-align:left; justify-content:flex-start;"></div>`;
     document.getElementById('statsBar').innerHTML = cards + usageCard;
     renderUsageStats(); // 重建用量卡后立即回填，避免切换筛选时消失
+    fitStatsBar();
 }
 
 function unusedWindows(u) {
