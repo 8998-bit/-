@@ -57,6 +57,12 @@
   .user-table th.window-change-header, .user-table td.window-change-cell,
   .user-table th.rename-header, .user-table td.rename-cell { width:1px; white-space:nowrap; }
   .user-table .row-actions-inner { gap:3px; }
+  /* 勾选框统一 13px 自绘：避免 iOS 默认尺寸被放大后撑宽列、看起来被裁切 */
+  input[type="checkbox"] { -webkit-appearance:none; appearance:none; width:13px; height:13px; min-width:13px; margin:0; padding:0; border:1px solid #5a6472; border-radius:3px; background:#0f141b; vertical-align:middle; position:relative; box-sizing:border-box; cursor:pointer; }
+  input[type="checkbox"]:checked { background:var(--accent); border-color:var(--accent); }
+  input[type="checkbox"]:checked::after { content:''; position:absolute; left:3px; top:0px; width:4px; height:7px; border:solid #04121f; border-width:0 2px 2px 0; transform:rotate(45deg); }
+  /* 首列（勾选框）：总宽 28px（22 内容 + 6 左内边距），勾选框右边缘到「复制」按钮左边缘 = 15px */
+  .user-table th:first-child, .user-table td:first-child { width:22px; padding:0 0 0 6px; }
   /* 密码列仅在数据层保留，网页两端均不展示（复制/导出仍包含密码） */
   .pwd-col { display:none !important; }
   th { background:var(--surface2); color:#90ee90; font-size:12px; padding:12px 10px; text-align:left; border-bottom:1px solid var(--border); white-space: nowrap; }
@@ -225,6 +231,10 @@
     .operation-log-row > div:nth-child(3) { font-size:10px; }
     .operation-log-row.operation-log-header { position:static; }
     .operation-log-delete-btn { padding:2px 5px; font-size:10px; }
+    /* 批量操作条：手机端「已选中 N 位用户」单独一行，5 个按钮缩字号后并成一行，整体压扁 */
+    .batch-actions { flex-wrap:wrap; align-items:center; padding:5px 8px 6px; gap:3px 5px; }
+    .batch-actions #batchCountText { flex:0 0 100%; font-size:9.5px; line-height:1.1; white-space:nowrap; }
+    .batch-actions .btn { flex:1 1 0; min-width:0; margin:0; padding:4px 3px; font-size:8.5px; line-height:1.1; letter-spacing:-0.2px; white-space:nowrap; text-align:center; justify-content:center; }
     .stats-bar, .unused-container, .main-content { width:100%; padding-left:8px; padding-right:8px; box-sizing:border-box; }
     .stats-bar { gap:3px; overflow:hidden; grid-template-columns:auto auto auto auto minmax(0, 1fr); }
     .stat-card { padding:5px 4px; min-width:0; overflow:hidden; }
